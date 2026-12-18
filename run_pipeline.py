@@ -53,91 +53,28 @@ iqr_count = int((df_clean['median_house_value'] > iqr_upper).sum())
 
 df_clean.to_csv(PROC_DIR / 'california_housing_clean.csv', index=False)
 
-fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 4.6))
-raw_missing = df.isnull().sum()
-colors = ['#dc2626' if v > 0 else '#94a3b8' for v in raw_missing.values]
-ax1.barh(raw_missing.index, raw_missing.values, color=colors)
-ax1.set_title('Raw Missing Values by Column', fontweight='bold')
-ax1.set_xlabel('Missing Rows')
-for i, v in enumerate(raw_missing.values):
-    if v > 0:
-        ax1.text(v + 3, i, f'{v} ({v / len(df) * 100:.2f}%)', va='center', fontweight='bold', color='#b91c1c')
-ax1.set_xlim(0, 260)
-sns.histplot(df_clean['median_house_value'] / 1000, bins=50, kde=True, color='#0f766e', ax=ax2)
-ax2.axvline(500.001, color='#dc2626', linestyle='--', linewidth=1.8, label=f'Census Cap $500,001 ({int(df_clean["is_value_capped"].sum())})')
-ax2.axvline(iqr_upper / 1000, color='#d97706', linestyle=':', linewidth=1.8, label=f'IQR Fence ${iqr_upper / 1000:.1f}K')
-ax2.set_title('Median House Value Distribution', fontweight='bold')
-ax2.set_xlabel('Median House Value ($K)')
-ax2.set_ylabel('Count')
-ax2.legend()
+fig, ax = plt.subplots(figsize=(8.5, 4.8))
+sns.histplot(df_clean['median_house_value'] / 1000, bins=50, kde=True, color='#0f766e', ax=ax)
+ax.axvline(500.001, color='#dc2626', linestyle='--', linewidth=1.8, label=f'Census Cap $500,001 ({int(df_clean["is_value_capped"].sum())})')
+ax.axvline(iqr_upper / 1000, color='#d97706', linestyle=':', linewidth=1.8, label=f'IQR Fence ${iqr_upper / 1000:.1f}K')
+ax.set_title('Median House Value Distribution', fontweight='bold')
+ax.set_xlabel('Median House Value ($K)')
+ax.set_ylabel('Count')
+ax.legend()
 plt.tight_layout()
-plt.savefig(FIG_DIR / '01_missing_and_outliers.png', dpi=150, bbox_inches='tight')
-plt.close(fig)
-
-cols = [
-    ('housing_median_age', 'Housing Median Age (yrs)', None),
-    ('total_rooms', 'Total Rooms', (0, 12000)),
-    ('total_bedrooms', 'Total Bedrooms', (0, 2500)),
-    ('population', 'Population', (0, 6000)),
-    ('median_income', 'Median Income ($10K)', None),
-    ('rooms_per_household', 'Rooms per Household', (0, 12)),
-    ('bedrooms_per_room', 'Bedrooms per Room', (0.08, 0.5)),
-    ('population_per_household', 'Population per Household', (0, 8)),
-]
-fig, axes = plt.subplots(2, 4, figsize=(15, 7))
-for ax, (col, title, lim) in zip(axes.flat, cols):
-    vals = df_clean[col].clip(lim[0], lim[1]) if lim else df_clean[col]
-    sns.histplot(vals, bins=35, kde=True, color='#1d4ed8', ax=ax)
-    ax.set_title(title, fontsize=9.5, fontweight='bold')
-    ax.set_xlabel('')
-    ax.set_ylabel('Count', fontsize=8)
-fig.suptitle('Numeric & Engineered Feature Distributions (n = 20,640)', fontsize=12, fontweight='bold', y=1.01)
-plt.tight_layout()
-plt.savefig(FIG_DIR / '02_feature_distributions.png', dpi=150, bbox_inches='tight')
-plt.close(fig)
-
-fig, ax = plt.subplots(figsize=(10.5, 7))
-sc = ax.scatter(
-    df_clean['longitude'],
-    df_clean['latitude'],
-    c=df_clean['median_house_value'] / 1000,
-    s=df_clean['population'] / 100,
-    cmap='viridis',
-    alpha=0.55,
-    edgecolors='none',
-)
-cbar = plt.colorbar(sc, ax=ax, pad=0.02)
-cbar.set_label('Median House Value ($K)', fontweight='bold')
-ax.set_title('California Housing Prices by Location & Population', fontsize=12, fontweight='bold')
-ax.set_xlabel('Longitude')
-ax.set_ylabel('Latitude')
-ax.annotate('Bay Area', xy=(-122.4, 37.75), xytext=(-124.2, 38.6),
-            arrowprops=dict(arrowstyle='->', color='#dc2626', lw=1.2), fontweight='bold', color='#b91c1c')
-ax.annotate('Los Angeles / SoCal', xy=(-118.25, 34.05), xytext=(-121.6, 33.0),
-            arrowprops=dict(arrowstyle='->', color='#dc2626', lw=1.2), fontweight='bold', color='#b91c1c')
-plt.tight_layout()
-plt.savefig(FIG_DIR / '03_geographical_price_map.png', dpi=150, bbox_inches='tight')
+plt.savefig(FIG_DIR / '01_house_value_distribution.png', dpi=150, bbox_inches='tight')
 plt.close(fig)
 
 order = df_clean.groupby('ocean_proximity')['median_house_value'].median().sort_values(ascending=False).index.tolist()
-counts = df_clean['ocean_proximity'].value_counts().reindex(order)
-fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 4.8))
-sns.barplot(x=counts.index, y=counts.values, hue=counts.index, palette='crest', legend=False, ax=ax1)
-ax1.set_title('Count by Ocean Proximity', fontweight='bold')
-ax1.set_xlabel('Ocean Proximity')
-ax1.set_ylabel('Block Groups')
-ax1.tick_params(axis='x', rotation=15)
-for i, v in enumerate(counts.values):
-    ax1.text(i, v + 150, f'{v:,}', ha='center', fontweight='bold', fontsize=8.5)
-ax1.set_ylim(0, counts.max() * 1.12)
+fig, ax = plt.subplots(figsize=(8.5, 4.8))
 sns.boxplot(data=df_clean, x='ocean_proximity', y=df_clean['median_house_value'] / 1000,
-            order=order, hue='ocean_proximity', palette='viridis', legend=False, ax=ax2)
-ax2.set_title('House Value by Ocean Proximity', fontweight='bold')
-ax2.set_xlabel('Ocean Proximity')
-ax2.set_ylabel('Median House Value ($K)')
-ax2.tick_params(axis='x', rotation=15)
+            order=order, hue='ocean_proximity', palette='viridis', legend=False, ax=ax)
+ax.set_title('House Value by Ocean Proximity', fontweight='bold')
+ax.set_xlabel('Ocean Proximity')
+ax.set_ylabel('Median House Value ($K)')
+ax.tick_params(axis='x', rotation=15)
 plt.tight_layout()
-plt.savefig(FIG_DIR / '04_ocean_proximity_analysis.png', dpi=150, bbox_inches='tight')
+plt.savefig(FIG_DIR / '02_ocean_proximity_boxplot.png', dpi=150, bbox_inches='tight')
 plt.close(fig)
 
 corr_cols = [
@@ -152,24 +89,7 @@ sns.heatmap(corr, mask=mask, annot=True, fmt='.2f', cmap='RdBu_r', center=0,
             square=True, linewidths=0.5, annot_kws={'size': 8}, ax=ax)
 ax.set_title('Correlation Heatmap (Numeric & Engineered Features)', fontsize=12, fontweight='bold')
 plt.tight_layout()
-plt.savefig(FIG_DIR / '05_correlation_heatmap.png', dpi=150, bbox_inches='tight')
-plt.close(fig)
-
-fig, ax = plt.subplots(figsize=(10, 5.2))
-hb = ax.hexbin(df_clean['median_income'], df_clean['median_house_value'] / 1000,
-               gridsize=45, cmap='YlGnBu', mincnt=1)
-plt.colorbar(hb, ax=ax, label='Density')
-slope, intercept = np.polyfit(df_clean['median_income'], df_clean['median_house_value'] / 1000, 1)
-x_vals = np.linspace(df_clean['median_income'].min(), df_clean['median_income'].max(), 100)
-r_val = df_clean['median_income'].corr(df_clean['median_house_value'])
-ax.plot(x_vals, slope * x_vals + intercept, color='#f97316', linewidth=2.2, label=f'Linear Trend (r = {r_val:.3f})')
-ax.axhline(500.001, color='#dc2626', linestyle='--', linewidth=1.6, label='Census Cap ($500,001)')
-ax.set_title('Median Income vs Median House Value', fontsize=12, fontweight='bold')
-ax.set_xlabel('Median Income ($10K)')
-ax.set_ylabel('Median House Value ($K)')
-ax.legend(loc='lower right')
-plt.tight_layout()
-plt.savefig(FIG_DIR / '06_income_vs_price_scatter.png', dpi=150, bbox_inches='tight')
+plt.savefig(FIG_DIR / '03_correlation_heatmap.png', dpi=150, bbox_inches='tight')
 plt.close(fig)
 
 model_df = df.copy()
@@ -269,7 +189,7 @@ ax2.set_xlim(0, plot_df['RMSE'].max() / 1000 * 1.18)
 for bar, val in zip(bars2, plot_df['RMSE']):
     ax2.text(val / 1000 + 1.2, bar.get_y() + bar.get_height() / 2, f'${val:,.0f}', va='center', fontweight='bold')
 plt.tight_layout()
-plt.savefig(FIG_DIR / '07_model_comparison.png', dpi=150, bbox_inches='tight')
+plt.savefig(FIG_DIR / '04_model_comparison.png', dpi=150, bbox_inches='tight')
 plt.close(fig)
 
 model_lookup = {
@@ -307,7 +227,7 @@ for i, v in enumerate(importances.values * 100):
     ax3.text(v + 0.5, i, f'{v:.1f}%', va='center', fontsize=8)
 ax3.set_xlim(0, importances.max() * 100 * 1.18)
 plt.tight_layout()
-plt.savefig(FIG_DIR / '08_best_model_diagnostics.png', dpi=150, bbox_inches='tight')
+plt.savefig(FIG_DIR / '05_best_model_diagnostics.png', dpi=150, bbox_inches='tight')
 plt.close(fig)
 
 print('Missing before:', missing_before, '| Missing after:', int(df_clean.isnull().sum().sum()))
