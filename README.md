@@ -1,6 +1,6 @@
 # California Housing ML Prediction — Data Mining & Machine Learning Project
 
-A clean, local, offline, and beginner-friendly Python project analyzing **20,640 California Housing census block groups** with structured data cleaning, 8 high-resolution EDA & diagnostic visualizations, five regression models trained separately with zero code comments, and full comparison at the end.
+A clean, local, offline, and beginner-friendly Python project analyzing **20,640 California Housing census block groups** with structured data cleaning, 5 high-resolution EDA & diagnostic visualizations (3 EDA + 2 model evaluation), five regression models trained separately with zero code comments, and full comparison at the end.
 
 ---
 
@@ -44,7 +44,7 @@ California-Housing-ML-Project/
 │   ├── California_Housing_ML_Research_Paper.pdf   # Formal 10-section academic paper (Obour cover, 6 pages)
 │   ├── California_Housing_ML_Research_Paper.docx  # Editable Word version of the research paper
 │   ├── California_Housing_ML_Guide_AR.pdf         # Egyptian Arabic explanation guide (8 pages)
-│   └── figures/                                   # 8 saved 150-DPI charts (01..08)
+│   └── figures/                                   # 5 saved 150-DPI charts (01..05)
 ├── requirements.txt
 └── README.md
 ```
